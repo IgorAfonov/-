@@ -1,0 +1,77 @@
+{% extends 'base.html' %}
+{% from 'parts.html' import glyph, token, error, invalid, status_badge %}
+{% block title %}{{ row.number }}{% endblock %}
+{% block breadcrumb %}{{ row.number }}{% endblock %}
+{% block content %}
+<a class="back" href="{{ url_for('journal') }}">{{ glyph('back') }} К журналу</a>
+<header class="page-heading">
+  <div class="heading-tags"><span class="eyebrow">{{ row.number }}</span>{{ status_badge(row, statuses) }}
+  {% if row.overdue %}<span class="badge overdue">Просрочена</span>{% endif %}</div>
+  <h1>{{ row.subject }}</h1><p>Зарегистрирована {{ row.created_on|ru_date }}</p>
+</header>
+{% if errors.get('general') %}<p class="notice warning" role="alert">{{ errors.general }}</p>{% endif %}
+<div class="detail-grid">
+  <div class="stack">
+    <section class="panel form-panel">
+      <h2>О заявке</h2>
+      <dl class="facts">
+        <div><dt>Клиент</dt><dd>{{ row.client }}</dd></div><div><dt>Контакт</dt><dd>{{ row.contact }}</dd></div>
+        <div><dt>Исполнитель</dt><dd>{{ row.assignee or 'Не назначен' }}</dd></div>
+        <div><dt>Срок</dt><dd {% if row.overdue %}class="late"{% endif %}>{{ row.due_on|ru_date }}</dd></div>
+      </dl>
+      <h3>Описание</h3><p class="preserve">{{ row.description }}</p>
+      {% if row.status == 'done' %}<div class="result"><h3>Результат работы</h3><p class="muted">Завершена {{ row.completed_on|ru_date }}</p><p class="preserve">{{ row.result }}</p></div>{% endif %}
+    </section>
+    <section class="panel form-panel">
+      <h2>История изменений</h2><p class="muted">Все события заявки · время московское</p>
+      <ol class="timeline">
+        {% for item in history %}<li><div class="timeline-head"><strong>{{ event_names[item.kind] }}</strong><time datetime="{{ item.occurred_at }}">{{ item.occurred_at|moscow_time }}</time></div><p class="preserve">{{ item.comment }}</p></li>
+        {% else %}<li>История пока пуста.</li>{% endfor %}
+      </ol>
+    </section>
+  </div>
+  <div class="stack">
+    {% set plan_errors = errors if panel == 'plan' else {} %}
+    {% set plan = form if panel == 'plan' else {} %}
+    <form class="panel form-panel" method="post" action="{{ url_for('update', ticket_id=row.id, panel='plan') }}">
+      {{ token(csrf_token, row) }}
+      <h2>Параметры</h2><p class="muted">Приоритет, исполнитель и срок</p>
+      <div class="form-grid one">
+        <label>Приоритет *<select name="priority" required{{ invalid(plan_errors,'priority') }}>
+          {% for key, label in priorities.items() %}<option value="{{ key }}" {% if plan.get('priority', row.priority) == key %}selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select>{{ error(plan_errors,'priority') }}</label>
+        {% if row.status in ('new','active') %}
+        <label>Исполнитель{% if row.status == 'active' %} *{% endif %}
+          <select name="assignee_id" {% if row.status == 'active' %}required{% endif %}{{ invalid(plan_errors,'assignee_id') }}>
+            <option value="">Не назначен</option>
+            {% for person in assignees if person.active or person.id == row.assignee_id %}
+            <option value="{{ person.id }}" {% if plan.get('assignee_id', row.assignee_id|string) == person.id|string %}selected{% endif %}>{{ person.name }}{% if not person.active %} (неактивен){% endif %}</option>{% endfor %}
+          </select>{{ error(plan_errors,'assignee_id') }}</label>
+        <label>Срок{% if row.status == 'active' %} *{% endif %}<input type="date" name="due_on" value="{{ plan.get('due_on', row.due_on or '') }}" {% if row.status == 'active' %}required{% endif %}{{ invalid(plan_errors,'due_on') }}>{{ error(plan_errors,'due_on') }}</label>
+        {% endif %}
+      </div>
+      <button class="btn secondary">Сохранить параметры</button>
+    </form>
+    <section class="panel form-panel">
+      <h2>Изменить статус</h2>
+      {% set state_form = form if panel == 'transition' else {} %}
+      {% if errors.get('status') %}<p class="field-error" role="alert">{{ errors.status }}</p>{% endif %}
+      {% for target, label in transitions.items() %}
+      {% set state_errors = errors if panel == 'transition' and state_form.get('status') == target else {} %}
+      <form class="transition" method="post" action="{{ url_for('update', ticket_id=row.id, panel='transition') }}"{% if target == 'cancelled' %} data-confirm="Отменить эту заявку? Вернуть отменённую заявку в работу нельзя."{% endif %}>
+        {{ token(csrf_token, row) }}<input type="hidden" name="status" value="{{ target }}">
+        {% if target == 'done' %}
+          <label>Результат работы *<textarea rows="3" name="result" maxlength="4000" required{{ invalid(state_errors,'result') }}>{{ state_form.get('result','') }}</textarea>{{ error(state_errors,'result') }}</label>
+          <label>Фактическая дата завершения *<input type="date" name="completed_on" value="{{ state_form.get('completed_on',today.isoformat()) }}" required{{ invalid(state_errors,'completed_on') }}>{{ error(state_errors,'completed_on') }}</label>
+        {% elif row.status == 'done' %}
+          <label>Причина переоткрытия *<textarea name="comment" rows="3" maxlength="2000" required{{ invalid(state_errors,'comment') }}>{{ state_form.get('comment','') }}</textarea>{{ error(state_errors,'comment') }}</label>
+        {% elif target == 'active' %}
+          <p class="muted">Перед этим сохраните исполнителя и срок в параметрах.</p>
+        {% endif %}
+        <button class="btn {{ 'danger' if target == 'cancelled' else 'primary' }}">{{ label }}</button>
+      </form>
+      {% else %}<p class="muted">Для отменённой заявки переходы недоступны.</p>{% endfor %}
+    </section>
+  </div>
+</div>
+{% endblock %}

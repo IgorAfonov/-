@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+{% from 'parts.html' import glyph, token, error, invalid %}
+{% block title %}Исполнители{% endblock %}
+{% block breadcrumb %}Исполнители{% endblock %}
+{% block content %}
+<header class="page-heading"><span class="eyebrow">СПРАВОЧНИК</span><h1>Исполнители</h1><p>Добавляйте сотрудников и указывайте, кто доступен для новых назначений.</p></header>
+<div class="detail-grid">
+  <section class="panel">
+    <header class="panel-heading"><div><h2>Команда</h2><p>Всего: {{ assignees|length }}</p></div></header>
+    {% if assignees %}
+    <ul class="people">{% for person in assignees %}
+      <li><span class="avatar" aria-hidden="true">{{ person.name[:1]|upper }}</span>
+        <div class="person"><strong>{{ person.name }}</strong><span class="badge {{ 'done' if person.active else 'cancelled' }}">{{ 'Активен' if person.active else 'Неактивен' }}</span></div>
+        <form method="post" action="{{ url_for('assignee_activity', assignee_id=person.id) }}">
+          {{ token(csrf_token) }}<input type="hidden" name="active" value="{{ 0 if person.active else 1 }}">
+          <button class="btn quiet" aria-label="{{ 'Деактивировать' if person.active else 'Активировать' }}: {{ person.name }}">{{ 'Деактивировать' if person.active else 'Активировать' }}</button>
+        </form>
+      </li>{% endfor %}</ul>
+    {% else %}<div class="empty">{{ glyph('team') }}<h3>Справочник пока пуст</h3><p>Добавьте первого исполнителя с помощью формы.</p></div>{% endif %}
+  </section>
+  <form class="panel form-panel" method="post">
+    {{ token(csrf_token) }}<h2>Новый исполнитель</h2><p class="muted">После добавления исполнитель доступен для выбора в заявках.</p>
+    <label>Имя *<input name="name" required maxlength="120" value="{{ name }}"{{ invalid(errors,'name') }}>{{ error(errors,'name') }}</label>
+    <button class="btn primary">{{ glyph('plus') }} Добавить исполнителя</button>
+  </form>
+</div>
+{% endblock %}

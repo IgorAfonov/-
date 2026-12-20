@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+{% from 'parts.html' import glyph, cards, error, invalid, status_badge %}
+{% block title %}Журнал заявок{% endblock %}
+{% block content %}
+<header class="hero">
+  <div class="hero-text"><span class="eyebrow"><i></i> ДИСПЕТЧЕРСКАЯ</span><h1>Журнал заявок</h1>
+    <p>Регистрируйте обращения, назначайте исполнителей и следите за сроками в одном месте.</p></div>
+  <a class="btn primary hero-action" href="{{ url_for('new_ticket') }}">{{ glyph('plus') }} Новая заявка</a>
+</header>
+{{ cards(stats) }}
+<section class="panel" aria-labelledby="registry">
+  <header class="panel-heading">
+    <div><h2 id="registry">Реестр заявок</h2><p>Найдено: {{ rows|length }} <span class="divider">·</span> Всего: {{ stats.total }}</p></div>
+    {% if not errors %}<a class="btn quiet" href="{{ url_for('export', **export_filters) }}">{{ glyph('download') }} Экспорт CSV</a>{% endif %}
+  </header>
+  <form class="filters" method="get" action="{{ url_for('journal') }}">
+    <label>Статус<select name="status"{{ invalid(errors,'status') }}><option value="">Все статусы</option>
+      {% for key, label in statuses.items() %}<option value="{{ key }}" {% if filters.get('status') == key %}selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>{{ error(errors,'status') }}</label>
+    <label>Исполнитель<select name="assignee_id"{{ invalid(errors,'assignee_id') }}><option value="">Все исполнители</option>
+      {% for person in assignees %}<option value="{{ person.id }}" {% if filters.get('assignee_id') == person.id|string %}selected{% endif %}>{{ person.name }}</option>{% endfor %}
+      </select>{{ error(errors,'assignee_id') }}</label>
+    <label>Срок с<input type="date" name="due_from" value="{{ filters.get('due_from','') }}"{{ invalid(errors,'due_from') }}>{{ error(errors,'due_from') }}</label>
+    <label>Срок по<input type="date" name="due_to" value="{{ filters.get('due_to','') }}"{{ invalid(errors,'due_to') }}>{{ error(errors,'due_to') }}</label>
+    <div class="filter-actions"><label class="checkbox"><input type="checkbox" name="overdue" value="1" {% if filters.get('overdue') == '1' %}checked{% endif %}> Только просроченные</label>
+      <div class="buttons"><button class="btn secondary" type="submit">{{ glyph('filter') }} Применить</button><a class="plain" href="{{ url_for('journal') }}">Сбросить</a></div>
+    </div>
+  </form>
+  {% if rows %}
+  <div class="table-wrap" tabindex="0" role="region" aria-label="Таблица заявок">
+    <table><thead><tr><th scope="col">Номер / тема</th><th scope="col">Клиент</th><th scope="col">Исполнитель</th><th scope="col">Срок</th><th scope="col">Приоритет</th><th scope="col">Статус</th><th scope="col"><span class="sr-only">Карточка</span></th></tr></thead>
+      <tbody>{% for row in rows %}
+      <tr>
+        <td class="ticket-title"><span class="mono">{{ row.number }}</span><a href="{{ url_for('detail', ticket_id=row.id) }}">{{ row.subject }}</a></td>
+        <td>{{ row.client }}</td>
+        <td>{{ row.assignee or 'Не назначен' }}</td>
+        <td {% if row.overdue %}class="late"{% endif %}>{{ row.due_on|ru_date }}{% if row.overdue %}<small>Просрочена</small>{% endif %}</td>
+        <td><span class="priority {{ row.priority }}">{{ priorities[row.priority] }}</span></td>
+        <td>{{ status_badge(row, statuses) }}</td>
+        <td><a class="table-arrow" href="{{ url_for('detail', ticket_id=row.id) }}" aria-label="Открыть {{ row.number }}">{{ glyph('arrow') }}</a></td>
+      </tr>
+      {% endfor %}</tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty">{{ glyph('list') }}<h3>{% if errors %}Проверьте параметры фильтра{% elif stats.total %}Заявки по фильтрам не найдены{% else %}Заявок пока нет{% endif %}</h3>
+    {% if stats.total %}<p>Измените параметры или <a href="{{ url_for('journal') }}">сбросьте фильтры</a>.</p>{% else %}<p><a href="{{ url_for('new_ticket') }}">Зарегистрируйте первую заявку</a>, чтобы начать работу.</p>{% endif %}
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

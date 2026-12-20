@@ -1,0 +1,35 @@
+{% extends 'base.html' %}
+{% from 'parts.html' import glyph, token, error, invalid %}
+{% block title %}Новая заявка{% endblock %}
+{% block breadcrumb %}Новая заявка{% endblock %}
+{% block content %}
+<a class="back" href="{{ url_for('journal') }}">{{ glyph('back') }} К журналу</a>
+<header class="page-heading"><span class="eyebrow">РЕГИСТРАЦИЯ ОБРАЩЕНИЯ</span><h1>Новая заявка</h1><p>Заполните данные клиента и укажите, какую работу нужно выполнить.</p></header>
+<form class="panel form-panel" method="post">
+  {{ token(csrf_token) }}
+  <h2>Клиент</h2><p class="muted">Выберите клиента из списка или укажите контакт нового клиента. Обязательные поля помечены *.</p>
+  <div class="form-grid">
+    <label class="wide">Клиент<select name="client_id" id="client-select"{{ invalid(errors,'client_id') }}>
+      <option value="new">Новый клиент</option>{% for client in clients %}
+      <option value="{{ client.id }}" {% if form.get('client_id') == client.id|string %}selected{% endif %}>{{ client.name }} · {{ client.contact }}</option>{% endfor %}
+    </select>{{ error(errors,'client_id') }}</label>
+    <label data-new-client>Имя клиента *<input name="client_name" maxlength="120" value="{{ form.get('client_name','') }}"{{ invalid(errors,'client_name') }}>{{ error(errors,'client_name') }}</label>
+    <label data-new-client>Контакт *<input name="contact" maxlength="200" placeholder="Телефон, почта или другой контакт" value="{{ form.get('contact','') }}"{{ invalid(errors,'contact') }}>{{ error(errors,'contact') }}</label>
+  </div>
+  <h2>Заявка</h2>
+  <div class="form-grid">
+    <label class="wide">Тема *<input name="subject" required maxlength="160" placeholder="Например, настроить доступ к каталогу" value="{{ form.get('subject','') }}"{{ invalid(errors,'subject') }}>{{ error(errors,'subject') }}</label>
+    <label class="wide">Описание *<textarea name="description" rows="4" maxlength="4000" required{{ invalid(errors,'description') }}>{{ form.get('description','') }}</textarea>{{ error(errors,'description') }}</label>
+    <label>Дата заявки *<input type="date" name="created_on" required value="{{ form.get('created_on','') }}"{{ invalid(errors,'created_on') }}>{{ error(errors,'created_on') }}</label>
+    <label>Приоритет *<select name="priority" required{{ invalid(errors,'priority') }}>
+      {% for key, label in priorities.items() %}<option value="{{ key }}" {% if form.get('priority') == key %}selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>{{ error(errors,'priority') }}</label>
+    <label>Исполнитель<select name="assignee_id"{{ invalid(errors,'assignee_id') }}><option value="">Не назначен</option>
+      {% for person in assignees %}<option value="{{ person.id }}" {% if form.get('assignee_id') == person.id|string %}selected{% endif %}>{{ person.name }}</option>{% endfor %}
+      </select>{{ error(errors,'assignee_id') }}</label>
+    <label>Срок<input type="date" name="due_on" value="{{ form.get('due_on','') }}"{{ invalid(errors,'due_on') }}>{{ error(errors,'due_on') }}</label>
+  </div>
+  <p class="muted">Исполнителя и срок можно указать позже. Они обязательны для перехода в работу.</p>
+  <div class="buttons form-actions"><button class="btn primary">{{ glyph('plus') }} Создать заявку</button><a class="btn quiet" href="{{ url_for('journal') }}">К журналу</a></div>
+</form>
+{% endblock %}

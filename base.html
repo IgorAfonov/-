@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#122d43">
+  <title>{% block title %}{% endblock %} · Точка контроля</title>
+  <link rel="icon" href="{{ url_for('static', filename='mark.svg') }}" type="image/svg+xml">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script defer src="{{ url_for('static', filename='site.js') }}"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Перейти к содержимому</a>
+  <aside class="sidebar">
+    <a class="brand" href="{{ url_for('journal') }}">
+      <img src="{{ url_for('static', filename='mark.svg') }}" alt="" width="43" height="43">
+      <span>Точка контроля<small>Учёт заявок клиентов</small></span>
+    </a>
+    <span class="nav-label">РАБОЧЕЕ ПРОСТРАНСТВО</span>
+    <nav aria-label="Основная навигация">
+      {% set section = 'journal' if request.endpoint in ('journal', 'export', 'new_ticket', 'detail', 'update') else request.endpoint %}
+      {% for endpoint, label, icon in [('journal', 'Журнал заявок', 'list'), ('assignees', 'Исполнители', 'team'), ('summary', 'Сводка', 'chart')] %}
+      <a href="{{ url_for(endpoint) }}" {% if section == endpoint %}class="selected" aria-current="page"{% endif %}>
+        {% from 'parts.html' import glyph %}{{ glyph(icon) }} {{ label }}
+      </a>
+      {% endfor %}
+    </nav>
+    <div class="workspace"><span class="online"></span><span>Учебная среда<small>Афонов И. В. · ЦЭ2402</small></span></div>
+  </aside>
+  <main id="main">
+    <div class="topline"><span>Рабочее пространство <b>/</b> {% block breadcrumb %}Журнал заявок{% endblock %}</span><span class="date-pill">{{ today.isoformat()|ru_date }} · МСК</span></div>
+    <div class="content">
+      {% for category, message in get_flashed_messages(with_categories=true) %}
+      <p class="notice {{ category }}" role="status">{{ message }}</p>
+      {% endfor %}
+      {% block content %}{% endblock %}
+      <footer><span>Точка контроля</span><span>Учебный проект · ТЗ № 18</span></footer>
+    </div>
+  </main>
+</body>
+</html>

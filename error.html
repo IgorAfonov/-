@@ -1,0 +1,9 @@
+{% extends 'base.html' %}
+{% from 'parts.html' import glyph %}
+{% block title %}Сообщение{% endblock %}
+{% block breadcrumb %}Сообщение{% endblock %}
+{% block content %}
+<div class="panel empty">{{ glyph('alert') }}<h1>Не удалось открыть страницу</h1><p>{{ message }}</p>
+  <a class="btn secondary" href="{{ url_for('journal') }}">В журнал заявок</a>
+</div>
+{% endblock %}

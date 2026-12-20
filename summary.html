@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% from 'parts.html' import glyph, cards %}
+{% block title %}Сводка{% endblock %}
+{% block breadcrumb %}Сводка{% endblock %}
+{% block content %}
+<header class="hero summary-hero">
+  <div class="hero-text"><span class="eyebrow"><i></i> СОСТОЯНИЕ НА СЕГОДНЯ</span><h1>Сводка по заявкам</h1>
+    <p>Распределение заявок по статусам и текущие просрочки.</p></div>
+  <a class="btn primary hero-action" href="{{ url_for('journal') }}">Открыть журнал {{ glyph('arrow') }}</a>
+</header>
+{{ cards(stats) }}
+<section class="panel breakdown">
+  <header class="panel-heading"><div><h2>Распределение по статусам</h2><p>Все заявки · {{ stats.total }} шт.</p></div><span class="stat-icon">{{ glyph('chart') }}</span></header>
+  {% if stats.total %}
+  <div class="bars">
+    {% for key, label in statuses.items() %}
+    <div class="bar-row">
+      <a href="{{ url_for('journal', status=key) }}"><span class="badge {{ key }}">{{ label }}</span></a>
+      <progress class="{{ key }}" value="{{ stats[key] }}" max="{{ stats.total }}" aria-label="{{ label }}: {{ stats[key] }} из {{ stats.total }}">{{ stats[key] }}</progress>
+      <strong>{{ stats[key] }}</strong>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}<div class="empty">{{ glyph('chart') }}<h3>Данных для сводки пока нет</h3><p>Показатели появятся после регистрации первой заявки.</p></div>{% endif %}
+</section>
+{% endblock %}
